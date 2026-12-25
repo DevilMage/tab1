@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тестер компонента лампы (lamp.js)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: #f0f2f5;
+      color: #1f2a33;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #dfe4ea;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      z-index: 10;
+    }
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-badge {
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #576574;
+      font-weight: 600;
+    }
+    .file-badge.loaded {
+      background: #e3fcef;
+      color: #1e8449;
+    }
+    .file-badge.error {
+      background: #fdecea;
+      color: #c0392b;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right,  #ececec 1px, transparent 1px),
+        linear-gradient(to bottom, #ececec 1px, transparent 1px),
+        linear-gradient(to right,  #d6d6d6 1px, transparent 1px),
+        linear-gradient(to bottom, #d6d6d6 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+      transition: background-color 0.2s;
+    }
+    .canvas-area.dark-bg {
+      background-color: #16181d;
+      background-image:
+        linear-gradient(to right,  #22262e 1px, transparent 1px),
+        linear-gradient(to bottom, #22262e 1px, transparent 1px),
+        linear-gradient(to right,  #2e333d 1px, transparent 1px),
+        linear-gradient(to bottom, #2e333d 1px, transparent 1px);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .drop-overlay {
+      position: absolute;
+      inset: 16px;
+      border: 3px dashed #4a90e2;
+      border-radius: 16px;
+      background: rgba(74, 144, 226, 0.12);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+      backdrop-filter: blur(2px);
+    }
+    .drop-overlay.active {
+      display: flex;
+    }
+    .drop-overlay span {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #2c3e50;
+      background: #ffffff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .empty-prompt {
+      position: absolute;
+      text-align: center;
+      padding: 28px 36px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+      max-width: 420px;
+      pointer-events: auto;
+    }
+    .canvas-area.dark-bg .empty-prompt {
+      background: rgba(30, 33, 40, 0.92);
+      border-color: #3f4756;
+      color: #e2e8f0;
+    }
+    .empty-prompt h2 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+    .empty-prompt p {
+      font-size: 0.88rem;
+      color: #64748b;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .canvas-area.dark-bg .empty-prompt p {
+      color: #94a3b8;
+    }
+    .btn {
+      background: #4a90e2;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #357abd; }
+    .btn.secondary {
+      background: #eef2f7;
+      color: #34495e;
+      border: 1px solid #d5dce6;
+    }
+    .btn.secondary:hover { background: #e2e8f0; }
+
+    .sidebar {
+      width: 340px;
+      background: #ffffff;
+      border-left: 1px solid #dfe4ea;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-group label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .control-group label span.val {
+      font-size: 0.88rem;
+      color: #1e293b;
+      font-weight: 700;
+      text-transform: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: #4a90e2;
+    }
+    .preset-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .mini-btn {
+      padding: 6px 4px;
+      border: 1px solid #dfe4ea;
+      background: #f8fafc;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .mini-btn:hover {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #dfe4ea;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active {
+      border-color: #1e293b;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4a90e2;
+    }
+    input[type="color"] {
+      width: 32px;
+      height: 30px;
+      border: 1px solid #dfe4ea;
+      border-radius: 6px;
+      padding: 2px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .toggle-row span {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .status-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #475569;
+    }
+    .error-log {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fdecea;
+      border: 1px solid #f5c6cb;
+      color: #a94442;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .error-log.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💡 Песочница для проверки <code>lamp.js</code></h1>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span id="fileStatus" class="file-badge">Файл не загружен</span>
+      <button class="btn secondary" id="pickFileBtn">📂 Выбрать файл</button>
+      <input type="file" id="fileInput" accept=".js,text/javascript" style="display:none" />
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="previewCanvas"></canvas>
+
+      <div class="drop-overlay" id="dropOverlay">
+        <span>📥 Отпустите файл lamp.js для загрузки</span>
+      </div>
+
+      <div class="empty-prompt" id="emptyPrompt">
+        <h2>Перетащите <code>lamp.js</code> сюда</h2>
+        <p>Поддерживается любая версия компонента, регистрирующая <code>window.SchematicComponents.lamp</code>. Можно перетаскивать обновлённый файл повторно без перезагрузки страницы.</p>
+        <button class="btn" id="promptPickBtn">📂 Выбрать файл с диска</button>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="control-group">
+        <label>
+          Напряжение питания (V)
+          <span class="val" id="voltageVal">9.0 В</span>
+        </label>
+        <input type="range" id="voltageSlider" min="0" max="20" step="0.1" value="9" />
+        <div class="preset-btns">
+          <button class="mini-btn" data-v="0">0 В (Выкл)</button>
+          <button class="mini-btn" data-v="4.5">50% (4.5 В)</button>
+          <button class="mini-btn" data-v="9">100% (9 В)</button>
+          <button class="mini-btn" data-v="18">200% (18 В)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>
+          Номинальное напряжение
+          <span class="val" id="ratedVal">9.0 В</span>
+        </label>
+        <input type="range" id="ratedSlider" min="1" max="24" step="0.5" value="9" />
+      </div>
+
+      <div class="control-group">
+        <label>Цвет колбы</label>
+        <div class="swatches" id="colorSwatches">
+          <button class="swatch active" data-color="warm" title="Тёплый (warm)" style="background:radial-gradient(circle at 35% 35%, #fff5cc, #ffae2b)"></button>
+          <button class="swatch" data-color="red" title="Красный (red)" style="background:#ff3737"></button>
+          <button class="swatch" data-color="orange" title="Оранжевый (orange)" style="background:#ff8c1e"></button>
+          <button class="swatch" data-color="green" title="Зелёный (green)" style="background:#32eb5f"></button>
+          <button class="swatch" data-color="blue" title="Синий (blue)" style="background:#3791ff"></button>
+          <button class="swatch" data-color="purple" title="Фиолетовый (purple)" style="background:#c34bff"></button>
+          <input type="color" id="hexPicker" value="#ffae2b" title="Произвольный HEX" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>
+          Масштаб отображения
+          <span class="val" id="zoomVal">2.0×</span>
+        </label>
+        <input type="range" id="zoomSlider" min="1" max="4" step="0.25" value="2" />
+      </div>
+
+      <div class="toggle-row">
+        <span>💥 Перегорела (burned)</span>
+        <input type="checkbox" id="burnedCheck" />
+      </div>
+
+      <div class="toggle-row">
+        <span>🌙 Тёмный фон схемы</span>
+        <input type="checkbox" id="darkBgCheck" />
+      </div>
+
+      <div class="toggle-row">
+        <span>⚖️ Сравнить все цвета рядом</span>
+        <input type="checkbox" id="compareAllCheck" />
+      </div>
+
+      <div class="status-box" id="physicsInfo">
+        Ожидание загрузки <b>lamp.js</b>...
+      </div>
+
+      <div class="error-log" id="errorLog"></div>
+    </aside>
+  </div>
+
+  <script>
+    window.SchematicComponents = window.SchematicComponents || {};
+
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasArea = document.getElementById('canvasArea');
+    const dropOverlay = document.getElementById('dropOverlay');
+    const emptyPrompt = document.getElementById('emptyPrompt');
+    const fileStatus = document.getElementById('fileStatus');
+    const errorLog = document.getElementById('errorLog');
+    const physicsInfo = document.getElementById('physicsInfo');
+
+    const voltageSlider = document.getElementById('voltageSlider');
+    const ratedSlider = document.getElementById('ratedSlider');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const hexPicker = document.getElementById('hexPicker');
+    const burnedCheck = document.getElementById('burnedCheck');
+    const darkBgCheck = document.getElementById('darkBgCheck');
+    const compareAllCheck = document.getElementById('compareAllCheck');
+
+    const state = {
+      voltage: 9.0,
+      ratedVoltage: 9.0,
+      color: 'warm',
+      zoom: 2.0,
+      burned: false,
+      compareAll: false,
+      loadedFileName: null
+    };
+
+    function resizeCanvas() {
+      const rect = canvasArea.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function computeLampState(colorOverride) {
+      const compDef = window.SchematicComponents.lamp;
+      const defaults = (compDef && compDef.defaults) ? compDef.defaults : {};
+      const brightness = state.ratedVoltage > 0 ? (state.voltage / state.ratedVoltage) : 0;
+      const autoBurned = brightness >= 2.0;
+      const isBurned = state.burned || autoBurned;
+      const isLit = !isBurned && brightness >= 0.2;
+
+      return Object.assign({}, defaults, {
+        color: colorOverride || state.color,
+        ratedVoltage: state.ratedVoltage,
+        brightness: brightness,
+        lit: isLit,
+        burned: isBurned
+      });
+    }
+
+    function render() {
+      const rect = canvasArea.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const lampComp = window.SchematicComponents.lamp;
+      if (!lampComp || typeof lampComp.draw !== 'function') {
+        return;
+      }
+
+      const mainLamp = computeLampState();
+      physicsInfo.innerHTML =
+        `<b>Параметры в draw():</b><br>` +
+        `• brightness: <b>${mainLamp.brightness.toFixed(2)}</b><br>` +
+        `• lit: <b>${mainLamp.lit ? 'true (горит)' : 'false'}</b><br>` +
+        `• burned: <b>${mainLamp.burned ? 'true (перегорела)' : 'false'}</b><br>` +
+        `• color: <b>${mainLamp.color}</b>`;
+
+      const isDark = darkBgCheck.checked;
+
+      if (state.compareAll) {
+        const colors = ['warm', 'red', 'orange', 'green', 'blue', 'purple'];
+        const labels = ['warm', 'red', 'orange', 'green', 'blue', 'purple'];
+        const stepX = w / (colors.length + 1);
+
+        colors.forEach((col, idx) => {
+          const cx = stepX * (idx + 1);
+          const cy = h * 0.52;
+          const instance = computeLampState(col);
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(state.zoom, state.zoom);
+          lampComp.draw.call(instance, ctx);
+          ctx.restore();
+
+          ctx.save();
+          ctx.font = '600 13px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+          ctx.fillText(labels[idx], cx, cy + 68 * state.zoom);
+          ctx.restore();
+        });
+      } else {
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(state.zoom, state.zoom);
+        lampComp.draw.call(mainLamp, ctx);
+        ctx.restore();
+      }
+    }
+
+    function loadLampScript(code, fileName) {
+      errorLog.classList.remove('show');
+      errorLog.textContent = '';
+
+      try {
+        delete window.SchematicComponents.lamp;
+        const fn = new Function(code);
+        fn();
+
+        if (!window.SchematicComponents.lamp || typeof window.SchematicComponents.lamp.draw !== 'function') {
+          throw new Error('В загруженном файле не найден window.SchematicComponents.lamp с методом draw(ctx).');
+        }
+
+        state.loadedFileName = fileName;
+        fileStatus.textContent = `✓ ${fileName}`;
+        fileStatus.className = 'file-badge loaded';
+        emptyPrompt.style.display = 'none';
+        render();
+      } catch (err) {
+        fileStatus.textContent = `✕ Ошибка в ${fileName}`;
+        fileStatus.className = 'file-badge error';
+        errorLog.textContent = 'Ошибка выполнения скрипта:\n' + (err && err.stack ? err.stack : String(err));
+        errorLog.classList.add('show');
+      }
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => loadLampScript(e.target.result, file.name);
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // Drag & Drop на всю страницу
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.add('active');
+    });
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+      }
+    });
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.remove('active');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Выбор через диалог
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('pickFileBtn').addEventListener('click', () => fileInput.click());
+    document.getElementById('promptPickBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFile(e.target.files[0]);
+        fileInput.value = '';
+      }
+    });
+
+    // Управление параметрами
+    voltageSlider.addEventListener('input', () => {
+      state.voltage = parseFloat(voltageSlider.value);
+      document.getElementById('voltageVal').textContent = state.voltage.toFixed(1) + ' В';
+      render();
+    });
+
+    document.querySelectorAll('.mini-btn[data-v]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.voltage = parseFloat(btn.dataset.v);
+        voltageSlider.value = state.voltage;
+        document.getElementById('voltageVal').textContent = state.voltage.toFixed(1) + ' В';
+        render();
+      });
+    });
+
+    ratedSlider.addEventListener('input', () => {
+      state.ratedVoltage = parseFloat(ratedSlider.value);
+      document.getElementById('ratedVal').textContent = state.ratedVoltage.toFixed(1) + ' В';
+      voltageSlider.max = Math.max(20, state.ratedVoltage * 2.5);
+      render();
+    });
+
+    document.querySelectorAll('.swatch[data-color]').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        state.color = sw.dataset.color;
+        render();
+      });
+    });
+
+    hexPicker.addEventListener('input', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      state.color = hexPicker.value;
+      render();
+    });
+
+    zoomSlider.addEventListener('input', () => {
+      state.zoom = parseFloat(zoomSlider.value);
+      document.getElementById('zoomVal').textContent = state.zoom.toFixed(2) + '×';
+      render();
+    });
+
+    burnedCheck.addEventListener('change', () => {
+      state.burned = burnedCheck.checked;
+      render();
+    });
+
+    darkBgCheck.addEventListener('change', () => {
+      canvasArea.classList.toggle('dark-bg', darkBgCheck.checked);
+      render();
+    });
+
+    compareAllCheck.addEventListener('change', () => {
+      state.compareAll = compareAllCheck.checked;
+      render();
+    });
+
+    resizeCanvas();
+  </script>
+</body>
+</html>

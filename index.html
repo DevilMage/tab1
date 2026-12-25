@@ -2,351 +2,356 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>ИСУ-Табель Экспресс — Вход</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #2c3e50, #4a6075); display: flex; align-items: center; justify-content: center; padding: 15px; }
-  .card { background: #fff; padding: 30px 35px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.4); width: 100%; max-width: 400px; text-align: center; position: relative; }
-  .card .icon { font-size: 40px; margin-bottom: 10px; }
-  .card h2 { margin: 0 0 5px; color: #2c3e50; font-size: 18px; }
-  .card p  { margin: 0 0 20px; color: #777; font-size: 12px; }
-  .card input { width: 100%; padding: 10px 12px; font-size: 14px; border: 2px solid #ddd; border-radius: 6px; outline: none; margin-bottom: 10px; transition: border-color .15s; }
-  .card input:focus { border-color: #9c27b0; }
-  .err { color: #e74c3c; font-size: 12px; min-height: 16px; margin-bottom: 6px; line-height: 1.3; }
-  .card button { width: 100%; padding: 11px; font-size: 14px; font-weight: bold; background: #9c27b0; color: #fff; border: none; border-radius: 6px; cursor: pointer; transition: background .15s; }
-  .card button:hover:not(:disabled) { background: #7b1fa2; }
-  .card button:disabled { opacity: .5; cursor: not-allowed; background: #9e9e9e; }
-  .register-link { display: block; margin-top: 15px; font-size: 12px; color: #9c27b0; text-decoration: none; cursor: pointer; }
-  .register-link:hover { text-decoration: underline; }
-  
-  .loader { display: none; text-align: center; color: #fff; font-size: 14px; }
-  .loader .spinner { width: 40px; height: 40px; margin: 0 auto 15px; border: 4px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Симулятор схем</title>
+<link rel="stylesheet" href="css/style.css">
 
-  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; }
-  .modal-overlay.open { display: flex; }
-  .modal-box { background: #fff; padding: 25px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-  .modal-box h3 { margin: 0 0 10px; color: #2c3e50; }
-  .modal-box p { font-size: 13px; color: #555; margin-bottom: 15px; line-height: 1.4; }
-  
-  .copy-block { margin-bottom: 15px; text-align: left; }
-  .copy-label { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; display: block; }
-  .copy-input {
-    background: #f9f9f9; border: 2px solid #e0e0e0; border-radius: 8px; padding: 10px 12px;
-    font-family: monospace; font-size: 13px; color: #333; margin-bottom: 6px;
-    white-space: nowrap; overflow-x: auto;
-  }
-  .copy-input::-webkit-scrollbar { height: 4px; }
-  .copy-input::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
-  
-  .copy-btn {
-    background-color: #f3e5f5; color: #9c27b0; border: 1px solid #e1bee7; border-radius: 6px;
-    padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-    transition: all 0.2s; width: 100%; text-align: center;
-  }
-  .copy-btn:hover { background-color: #e1bee7; }
-  .copy-btn.copied { background-color: #d1fae5; color: #10b981; border-color: #a7f3d0; }
-  
-  .modal-action-btn {
-    padding: 12px; font-size: 14px; border-radius: 6px; cursor: pointer; border: none;
-    width: 100%; font-weight: bold; background: #eee; color: #333; transition: background 0.2s; margin-top: 10px;
-  }
-  .modal-action-btn:hover { background: #ddd; }
-</style>
+<!-- Monaco Editor (движок VS Code — как в Arduino IDE) -->
+<link rel="stylesheet"
+      data-name="vs/editor/editor.main"
+      href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs/editor/editor.main.min.css">
 </head>
 <body>
 
-<div class="card" id="loginCard">
-  <div class="icon">🔒</div>
-  <h2>ИСУ-Табель Экспресс</h2>
-  <p>Введите пароль для доступа</p>
-  <input type="password" id="passwordInput" placeholder="Пароль" autocomplete="off">
-  <div class="err" id="errBox"></div>
-  <button id="submitBtn">Войти</button>
-  <a class="register-link" id="registerBtn">🔑 Нет доступа? Запросить</a>
-</div>
+<div class="app">
 
-<div class="loader" id="loader">
-  <div class="spinner"></div>
-  Загрузка приложения…
-</div>
+  <!-- ===================== ВЕРХНИЙ ТУЛБАР ===================== -->
+  <div class="toolbar">
+    <div class="toolbar-title">⚙️ Симулятор схем</div>
 
-<div class="modal-overlay" id="regModal">
-  <div class="modal-box">
-    <h3>Запрос доступа</h3>
-    <p>Для завершения регистрации скопируйте ваш код устройства и отправьте его администратору на почту:</p>
-    
-    <div class="copy-block">
-      <span class="copy-label">Почта администратора:</span>
-      <div class="copy-input" id="emailText">danirsafargaliev@gmail.com</div>
-      <button class="copy-btn" id="copyEmailBtn">📋 Копировать email</button>
-    </div>
-    
-    <div class="copy-block">
-      <span class="copy-label">Ваш код устройства (ID):</span>
-      <div class="copy-input" id="hwidText">Определение...</div>
-      <button class="copy-btn" id="copyHwidBtn">📋 Копировать ID</button>
-    </div>
-    
-    <button class="modal-action-btn" id="btnClose">Закрыть</button>
+    <button class="tool-btn" id="btnBattery"    title="Батарейка «Крона» 9V"><span class="icon">🔋</span> Крона 9V</button>
+    <button class="tool-btn" id="btnBattery15"  title="Батарейка «AA» 1.5V"><span class="icon">🔋</span> AA 1.5V</button>
+    <button class="tool-btn" id="btnLamp"       title="Лампочка"><span class="icon">💡</span> Лампа</button>
+
+    <!-- ★★★ Светодиод ★★★ -->
+    <button class="tool-btn" id="btnLED" title="Светодиод">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11 2 C6 2 3 6 3 10 C3 13 5 15 7 16 L7 18 L15 18 L15 16 C17 15 19 13 19 10 C19 6 16 2 11 2 Z"
+                fill="#ff3b30" stroke="#8a1a14" stroke-width="1"/>
+          <rect x="7" y="18" width="8" height="2" fill="#b0b0b0" stroke="#666" stroke-width="0.6"/>
+          <line x1="9" y1="20" x2="9" y2="21.5" stroke="#b0b0b0" stroke-width="1.2"/>
+          <line x1="13" y1="20" x2="13" y2="21.5" stroke="#b0b0b0" stroke-width="1.2"/>
+          <ellipse cx="8" cy="8" rx="2" ry="3" fill="rgba(255,255,255,0.6)" transform="rotate(-20 8 8)"/>
+        </svg>
+      </span>
+      Светодиод
+    </button>
+
+    <button class="tool-btn" id="btnArduino"    title="Arduino UNO"><span class="icon">🧩</span> Arduino</button>
+
+    <button class="tool-btn" id="btnResistor"   title="Резистор">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="32" height="18" viewBox="0 0 32 18" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0"  y1="9" x2="5"  y2="9" stroke="#7f8c8d" stroke-width="2.4" stroke-linecap="round"/>
+          <rect x="5" y="4" width="22" height="10" rx="2" fill="#e8d5a8" stroke="#b0987a" stroke-width="1.2"/>
+          <rect x="8.2"  y="5" width="2" height="8" fill="#c0392b"/>
+          <rect x="14.8" y="5" width="2" height="8" fill="#27ae60"/>
+          <rect x="21.4" y="5" width="2" height="8" fill="#d4ac0d"/>
+          <line x1="27" y1="9" x2="32" y2="9" stroke="#7f8c8d" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      Резистор
+    </button>
+
+    <button class="tool-btn" id="btnPotentiometer" title="Потенциометр">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="11" cy="11" r="9" fill="#2b2b2e" stroke="#0f0f10" stroke-width="1.2"/>
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="#4a4a4c" stroke-width="1.6"/>
+          <circle cx="11" cy="11" r="3.4" fill="#8a8a8a" stroke="#3a3a3a" stroke-width="1"/>
+          <line x1="11" y1="11" x2="15.5" y2="6.5" stroke="#c9a04a" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="15.5" cy="6.5" r="1.4" fill="#f1c40f"/>
+        </svg>
+      </span>
+      Потенциометр
+    </button>
+
+    <button class="tool-btn" id="btnSwitch"     title="Ключ">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="32" height="18" viewBox="0 0 32 18" xmlns="http://www.w3.org/2000/svg">
+          <line x1="0" y1="13" x2="8" y2="13" stroke="#7f8c8d" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="24" y1="13" x2="32" y2="13" stroke="#7f8c8d" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="9" cy="13" r="2.2" fill="#2c3e50"/>
+          <circle cx="23" cy="13" r="2.2" fill="#2c3e50"/>
+          <line x1="9" y1="13" x2="23" y2="3" stroke="#7f8c8d" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      Ключ
+    </button>
+
+    <button class="tool-btn" id="btnMultimeter" title="Мультиметр">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="1" width="18" height="20" rx="2.5" fill="#2c3e50" stroke="#1a252f" stroke-width="1"/>
+          <rect x="3.4" y="2.4" width="15.2" height="17.2" rx="1.8" fill="none" stroke="#3d566e" stroke-width="0.8"/>
+          <rect x="4.6" y="4" width="12.8" height="5.4" rx="1" fill="#0f1720" stroke="#0a0d11" stroke-width="0.8"/>
+          <text x="11" y="8" font-size="3.4" font-weight="bold" fill="#7dffb8"
+                text-anchor="middle" font-family="Consolas, monospace">1.50</text>
+          <circle cx="7"  cy="14" r="1.7" fill="#1abc9c" stroke="#16a085" stroke-width="0.6"/>
+          <circle cx="11" cy="14" r="1.7" fill="#22303d" stroke="#0d1319" stroke-width="0.6"/>
+          <circle cx="15" cy="14" r="1.7" fill="#22303d" stroke="#0d1319" stroke-width="0.6"/>
+          <text x="7"  y="15.1" font-size="2.6" font-weight="bold" fill="#ffffff"
+                text-anchor="middle" font-family="system-ui, sans-serif">V</text>
+          <text x="11" y="15.1" font-size="2.6" font-weight="bold" fill="#95a5a6"
+                text-anchor="middle" font-family="system-ui, sans-serif">A</text>
+          <text x="15" y="15.1" font-size="2.6" font-weight="bold" fill="#95a5a6"
+                text-anchor="middle" font-family="system-ui, sans-serif">Ω</text>
+          <line x1="7" y1="20" x2="7" y2="22" stroke="#e74c3c" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="15" y1="20" x2="15" y2="22" stroke="#2a2a2c" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      Мультиметр
+    </button>
+
+    <!-- ★★★ Гальванометр ★★★ -->
+    <button class="tool-btn" id="btnGalvanometer" title="Гальванометр (стрелочный измеритель)">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="18" height="18" rx="2.5" fill="#2c3e50" stroke="#1a252f" stroke-width="1"/>
+          <rect x="4" y="4" width="14" height="11" rx="1.5" fill="#f4f1e8" stroke="#b8b0a0" stroke-width="0.7"/>
+          <path d="M7 12 A5 5 0 0 1 15 12" fill="none" stroke="#3a3a3a" stroke-width="0.8"/>
+          <line x1="11" y1="12" x2="8" y2="7" stroke="#c0392b" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="11" cy="12" r="1" fill="#1a1a1a"/>
+          <line x1="6" y1="16" x2="6" y2="20" stroke="#c8c8c8" stroke-width="2"/>
+          <line x1="16" y1="16" x2="16" y2="20" stroke="#c8c8c8" stroke-width="2"/>
+        </svg>
+      </span>
+      Гальванометр
+    </button>
+
+    <!-- ★★★ IRF540N ★★★ -->
+    <button class="tool-btn" id="btnMosfet" title="Полевой транзистор IRF540N">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="24" height="26" viewBox="0 0 24 26" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="1" width="18" height="6" rx="1" fill="#c8c8c8" stroke="#666" stroke-width="0.8"/>
+          <circle cx="12" cy="4" r="1.6" fill="#fff" stroke="#666" stroke-width="0.7"/>
+          <rect x="4" y="7" width="16" height="11" rx="1.2" fill="#1e1e1e" stroke="#0a0a0a" stroke-width="1"/>
+          <text x="12" y="12.5" text-anchor="middle" font-size="3.6" font-weight="bold"
+                fill="#e8e8e8" font-family="system-ui, sans-serif">IRF540N</text>
+          <line x1="12" y1="14" x2="12" y2="17" stroke="#cccccc" stroke-width="0.9"/>
+          <line x1="9"  y1="14.5" x2="9" y2="16.5" stroke="#cccccc" stroke-width="0.9"/>
+          <line x1="10" y1="14.5" x2="12" y2="14.5" stroke="#cccccc" stroke-width="0.9"/>
+          <line x1="10" y1="16.5" x2="12" y2="16.5" stroke="#cccccc" stroke-width="0.9"/>
+          <rect x="6"  y="18" width="2" height="7" fill="#b8b8b8" stroke="#777" stroke-width="0.5"/>
+          <rect x="11" y="18" width="2" height="7" fill="#b8b8b8" stroke="#777" stroke-width="0.5"/>
+          <rect x="16" y="18" width="2" height="7" fill="#b8b8b8" stroke="#777" stroke-width="0.5"/>
+        </svg>
+      </span>
+      IRF540N
+    </button>
+
+    <!-- ★★★ 7-сегментный дисплей ★★★ -->
+    <button class="tool-btn" id="btnSevenSegment" title="Семисегментный дисплей">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="18" height="18" rx="2" fill="#0f0f10" stroke="#2a2a2c" stroke-width="1"/>
+          <rect x="6"    y="4.5"  width="10"  height="1.6" rx="0.8" fill="#ff2d1a"/>
+          <rect x="16.2" y="6.5"  width="1.6" height="4"   rx="0.8" fill="#2a0d0d"/>
+          <rect x="16.2" y="11.5" width="1.6" height="4"   rx="0.8" fill="#2a0d0d"/>
+          <rect x="6"    y="15.9" width="10"  height="1.6" rx="0.8" fill="#2a0d0d"/>
+          <rect x="4.2"  y="11.5" width="1.6" height="4"   rx="0.8" fill="#2a0d0d"/>
+          <rect x="4.2"  y="6.5"  width="1.6" height="4"   rx="0.8" fill="#2a0d0d"/>
+          <rect x="6"    y="10.2" width="10"  height="1.6" rx="0.8" fill="#2a0d0d"/>
+          <circle cx="17.5" cy="17.5" r="0.9" fill="#2a0d0d"/>
+        </svg>
+      </span>
+      Дисплей 7сег.
+    </button>
+
+    <!-- ★★★ 74HC595 ★★★ -->
+    <button class="tool-btn" id="btn595" title="Сдвиговый регистр 74HC595 (8 бит)">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="2" width="14" height="18" rx="1.5" fill="#1e1e1e" stroke="#0a0a0a" stroke-width="1"/>
+          <rect x="5.5" y="3.5" width="11" height="3" rx="0.6" fill="rgba(255,255,255,0.1)"/>
+          <text x="11" y="13" font-size="3.4" font-weight="bold" fill="#e8e8e8"
+                text-anchor="middle" font-family="Arial, sans-serif">595</text>
+          <circle cx="6.5" cy="4.5" r="0.8" fill="#0a0a0a"/>
+          <line x1="2" y1="6"  x2="4" y2="6"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="9"  x2="4" y2="9"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="12" x2="4" y2="12" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="15" x2="4" y2="15" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="6"  x2="20" y2="6"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="9"  x2="20" y2="9"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="12" x2="20" y2="12" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="15" x2="20" y2="15" stroke="#c0c0c0" stroke-width="1.2"/>
+        </svg>
+      </span>
+      74HC595
+    </button>
+
+    <div class="divider"></div>
+
+    <button class="tool-btn" id="btnSketch" title="Arduino IDE">
+      <span class="icon">📝</span> Скетч
+    </button>
+
+    <div class="divider"></div>
+
+    <button class="tool-btn" id="btnNew"    title="Новая схема (Ctrl+N)"><span class="icon">📄</span> Новая</button>
+    <button class="tool-btn" id="btnOpen"   title="Открыть (Ctrl+O)"><span class="icon">📂</span> Открыть</button>
+    <button class="tool-btn" id="btnSave"   title="Сохранить (Ctrl+S)"><span class="icon">💾</span> Сохранить</button>
+    <button class="tool-btn" id="btnSaveAs" title="Сохранить как…"><span class="icon">💾</span> Сохранить как…</button>
+
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+
+    <div class="divider"></div>
+
+    <button class="tool-btn danger" id="btnClear"><span class="icon">🗑</span> Очистить</button>
+    <button class="tool-btn" id="btnGrid"><span class="icon">▦</span> Сетка: вкл</button>
+    <button class="tool-btn" id="btnOrtho"><span class="icon">∠</span> Ортогональные: выкл</button>
+    <button class="tool-btn" id="btnSnap"><span class="icon">⌖</span> Магнит узлов: выкл</button>
+
+    <button class="tool-btn run-btn" id="btnSim"><span class="icon">▶</span> Запустить моделирование</button>
   </div>
+
+  <!-- ===================== РАБОЧЕЕ ПОЛЕ ===================== -->
+  <div class="canvas-wrap">
+    <canvas id="canvas" tabindex="0"></canvas>
+
+    <div class="modal-overlay" id="modalOverlay"></div>
+
+    <!-- Панель свойств компонента -->
+    <div class="props-panel" id="propsPanel">
+      <div class="props-header" id="propsHeader">
+        <span class="drag-handle">⋮⋮</span>
+        <span class="title-text" id="propsTitle">Настройки</span>
+        <button class="props-close" id="propsClose">✕</button>
+      </div>
+      <div class="props-body" id="propsBody"></div>
+    </div>
+
+    <!-- ===================== Arduino IDE ===================== -->
+    <div class="sketch-panel" id="sketchPanel">
+
+      <div class="sketch-header" id="sketchHeader">
+        <span class="drag-handle">⋮⋮</span>
+        <span class="title-text">📝 Arduino IDE — C++ скетч</span>
+        <button class="props-close" id="sketchClose" title="Закрыть (Esc)">✕</button>
+      </div>
+
+      <div class="sketch-toolbar">
+        <button class="tool-btn" id="sketchVerify" title="Проверить код (компиляция)">
+          <span class="icon">✓</span> Проверить
+        </button>
+        <button class="tool-btn" id="sketchRun" title="Загрузить и запустить в симуляторе">
+          <span class="icon">⬆</span> Загрузить
+        </button>
+        <button class="tool-btn" id="sketchStop" disabled title="Остановить выполнение">
+          <span class="icon">⏹</span> Остановить
+        </button>
+
+        <div class="separator"></div>
+
+        <label for="sketchBoard">Плата:</label>
+        <select id="sketchBoard">
+          <option value="Arduino Uno" selected>Arduino Uno</option>
+          <option value="Arduino Nano">Arduino Nano</option>
+          <option value="Arduino Mega 2560">Arduino Mega 2560</option>
+          <option value="ESP32 Dev Module">ESP32 Dev Module</option>
+          <option value="ESP8266 NodeMCU">ESP8266 NodeMCU</option>
+        </select>
+
+        <div class="separator"></div>
+
+        <button class="tool-btn secondary" id="sketchExample" title="Загрузить пример">
+          <span class="icon">📋</span> Пример
+        </button>
+        <button class="tool-btn secondary" id="sketchClearConsole" title="Очистить консоль">
+          <span class="icon">🗑</span> Очистить
+        </button>
+      </div>
+
+      <div class="sketch-main">
+        <div class="sketch-editor-wrap">
+          <div class="sketch-editor-header">
+            <span class="file-name" id="sketchFileName">sketch.ino</span>
+            <span class="board-info" id="sketchBoardInfo">Плата: Arduino Uno</span>
+          </div>
+          <!-- Контейнер Monaco Editor -->
+          <div id="sketchEditor"></div>
+          <!-- Скрытый textarea для fallback (без Monaco) -->
+          <textarea id="sketchCode" spellcheck="false" style="display:none"></textarea>
+        </div>
+      </div>
+
+      <div class="sketch-console-wrap">
+        <div class="sketch-console-header">
+          <span>Консоль</span>
+          <span class="sub">вывод компилятора и Serial</span>
+        </div>
+        <div class="sketch-console" id="sketchConsole"></div>
+      </div>
+
+      <div class="sketch-statusbar">
+        <span class="status-text" id="sketchStatus">Готов</span>
+        <span class="version">Arduino Web IDE v1.0</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== НИЖНИЙ СТАТУСБАР ===================== -->
+  <div class="statusbar">
+    <span class="hint" id="status">
+      Двойной клик по элементу — настройки. ПКМ — поворот. R — поворот на 90°.
+      O — ортогональные провода. M — магнит узлов. Ctrl+колесо — масштаб. СКМ — панорамирование.
+    </span>
+  </div>
+
 </div>
 
-<script>
-try {
-  (function () {
-    // ВСТАВИТЬ МАССИВЫ ИЗ ГЕНЕРАТОРА
-var ALPHABET_URL = [",(p_q:jfPhoJ{-,\"","g-rt!y>:5Gt0KR?v","tDrfdD5kks6&8#b(","D8jpp2Up}8m^R)0p","/_zu0;ss.19l,sX>","d|kJ8.x>:`*HcQ3`","m#1sD`w/'v[r9%>F","O).;n+/Mv^y\"/h<m","Y.\\?atb?g.v\\hZvV","0D$[v_{7P0'~p&J'",".i!xaDjVb^R[#Mdh","}5SF*ooNf.%X!'.z","{{^mOMe)fg/'o8_J",".^u]vXmdiu\"hD3Q1","b<t',>qLMKm<n?=;","he5::YnZ']d}[dqo","}C-U[0u6I:kw*P&V","S?@b@C+m5Y\\sZ==Z","1D./H?EwU=`G3InA","@TcT(XgUny-TWrCN","QD,8z.uP4Xs\\<2To","3bm9sO2JMm;KpvrV","}g)^5^/opUU@cmLY","rKIOVn2'`UH|\\\"js","aeu_L@Tj@DhtQ;KM","#GGxWWX=im>U(ptF","qPl+:[]rvQJbVoze","aeY2\"r{.@db|Ns`,","sC<}6kR)n_Q'd/23",":N/L>Ca>_?WA~m\"2","Ttwy~ku-4T(4i=/s","sWw>b@pFn3G9x^RD","%!AD@gT-guigjDA2","^DY|uF~wr$\\[Q{kV",")~y`EHe?8tHNeUA,","Dmkq/hcG'^kR^`OH","gFV9T{9D[1DQxaxo","BBPzkny]zT9>bpP^","V!eOt)O?,|8:QLZn","<(Fw7/3BHe|Y,*Uv","f_?,'\\`TfYv3e[u1","1N5'H7siK<Py~{4v","lY+'vP@~8)^#^nLd","h8]gc5&Y=@d);d?e","J5]0(w8p4ITa`@sv","/*v_D9!/($%x)B)@","g%k0[Bc0u-M[GT%B","o_w\\]0DXl8GH1cbo","(B^9kvA6t^nG^}NC","tFy6{9>adL%.>@?D","t~8%LW`e![hJD2Dc","il-%Y,Enze<T&vbd",",p{Xk'BO!&'[t?2h","b)s|N%@owQs=u\"\"#","zOo1Fb[K?HC/`x1B","t}}Q3DDk:ao4E|u6","'J-pN|zrd8LFQ+`;","l<EmH-v!l4)utU/p","5zp{{nf:JDM7bRK.","_BR\\j%(l}L8j5-~_","4Ekd{^pu1uX}9u)s","?vQivL_k>I2IO<_e","rdN!Z6_p_Vbz~_~0","ebq?PAf\";zEe{=<9","XN}Lr)$l[f</MRCm","WBI='N{@V5d-#,}/","mk.s+&|/+TPo3kWo","TUPxSg~tWS&mvSaa","@r+}r&si~$\"03in2","dZada&j^ngM.(c7m"];  
-var ALPHABET_TOKEN = ["nXkQv9R0Rgn\"~\\gN","k&oh./f#HwClfocW","p_K#S/-NZ7[6I:3O",",b}RZwfSVnNX.e;_","NOsh\\b5s^3D\"_hg`","kLh3=]-dOMi+SIhb","L6'*Sqt6/BF\"\\s+T","{S&XfPJXeA-:a0y^","GDS$PzJr]5ZpInJM","ks+$8/v>l{*~X?}x","?dK6MO/n5X7{Fh)~","5uEke-)MK\\}bt(wF","ZTKOj<,WNBpC!`nT","/UMQkct-BGb3FBXo","T85bsxu5rCH&6ho9","N/1nbL+a2Vnmc&}m","spQ-+uuV$47w)V`r","<1Pl\\iC?,Bu-~^-'","v:7t/;nl%`0T-Fp:","9qW{Cj=5!SqswY(j","+&l8f2*TmJeE&]_5","mlU(tv.caGy9R+E.","L1UG1QJzl2+HxN=z","exn.J6<6Z>Yk3[Hs","vc:SBQH?b#u]t8,f","^VhaYSWF(i-.OrDh","jtD@:Sbh.CRoZijU","d*3%KTBZEi5]|JNU","pB:iE2uasJuhZt!Y","vL2P'~EnX:S0q40t","`bu51Ji(?@b1Kp$m","]i{\"8Mw51Ao]|\\}`","C1)c//fkA~EfxWtd","wC;dBqd1Fp2``;e2","ZJ$/D2If\"|tX0(fp",":uArxc_KLvzd>m<9","QhB8%]o\"`KI{e`#b","k>LpA9LEosIrCe?C","~2RXk&uU'[#Fx<e!","DJVuexKoz3m3qL=1"];   
-   var SESSION_KEY = 'isu_tabel_auth_v41';
-    var LOCK_KEY    = 'isu_tabel_lock_until';
-    var ADMIN_EMAIL = 'danirsafargaliev@gmail.com';
+<!-- ===================== МОДУЛИ-УТИЛИТЫ (этап 1) ===================== -->
+<script src="js/schematic/format.js"></script>
+<script src="js/schematic/geometry.js"></script>
+<script src="js/schematic/audio.js"></script>
 
-    var card   = document.getElementById('loginCard');
-    var loader = document.getElementById('loader');
-    var input  = document.getElementById('passwordInput');
-    var err    = document.getElementById('errBox');
-    var btn    = document.getElementById('submitBtn');
-    var regBtn = document.getElementById('registerBtn');
-    var regModal = document.getElementById('regModal');
-    var hwidText = document.getElementById('hwidText');
-    var btnClose = document.getElementById('btnClose');
+<!-- ===================== МОДУЛИ РЕШАТЕЛЯ (этап 2) ===================== -->
+<script src="js/schematic/constants.js"></script>
+<script src="js/schematic/netlist.js"></script>
+<script src="js/schematic/solver.js"></script>
+<script src="js/schematic/physics.js"></script>
 
-    var failCount = 0;
-    var timerInterval = null;
+<!-- ===================== МОДУЛИ ИСТОРИИ И ФАЙЛОВ (этап 3) ===================== -->
+<script src="js/schematic/history.js"></script>
+<script src="js/schematic/file-io.js"></script>
+<script src="js/schematic/render.js"></script>
 
-    async function getHardwareId() {
-      var data = [
-        navigator.userAgent,
-        navigator.language,
-        screen.colorDepth,
-        screen.width + 'x' + screen.height,
-        new Date().getTimezoneOffset(),
-        navigator.hardwareConcurrency || 'unknown'
-      ].join('|');
+<!-- ===================== ПАНЕЛИ (этап 4) ===================== -->
+<script src="js/schematic/props-panel.js"></script>
+<script src="js/schematic/sketch-panel.js"></script>
 
-      var hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
-      var hash = Array.from(new Uint8Array(hashBuf)).map(x => x.toString(16).padStart(2, '0')).join('');
-      
-      return 'dev-' + hash.substring(0, 16);
-    }
+<!-- ===================== КОМПОНЕНТЫ СХЕМЫ ===================== -->
+<script src="js/battery.js"></script>
+<script src="js/battery15.js"></script>
+<script src="js/lamp.js"></script>
+<script src="js/led.js"></script>
+<script src="js/resistor.js"></script>
+<script src="js/potentiometer.js"></script>
+<script src="js/switch.js"></script>
+<script src="js/multimeter.js"></script>
+<script src="js/galvanometer.js"></script>
+<script src="js/mosfet.js"></script>
+<script src="js/sevensegment.js"></script>
+<script src="js/wire.js"></script>
+<script src="js/arduino.js"></script>
+<!-- ★★★ 74HC595 ★★★ -->
+<script src="js/sevenfourhc595.js"></script>
 
-    function copyToClipboard(text, btn) {
-      if (!text || text === 'Определение...') return;
-      var original = btn.innerHTML;
+<!-- ===================== СВЯЗЬ ПИНОВ С КОМПОНЕНТАМИ ===================== -->
+<script src="js/arduino-board.js"></script>
 
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(function() {
-          showCopiedState(btn, original);
-        }).catch(function() {
-          fallbackCopy(text, btn, original);
-        });
-      } else {
-        fallbackCopy(text, btn, original);
-      }
-    }
+<!-- ===================== КОМПИЛЯТОР И ИНТЕРПРЕТАТОР C++ ===================== -->
+<script src="js/arduino-compiler.js"></script>
+<script src="js/arduino-interpreter.js"></script>
+<script src="js/arduino-runtime.js"></script>
 
-    function fallbackCopy(text, btn, originalHtml) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showCopiedState(btn, originalHtml);
-      } catch (err) {
-        alert('Не удалось скопировать');
-      }
-      document.body.removeChild(ta);
-    }
+<!-- ===================== MONACO EDITOR (загрузчик) ===================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.34.1/min/vs/loader.min.js"></script>
 
-    function showCopiedState(btn, originalHtml) {
-      btn.classList.add('copied');
-      btn.innerHTML = '✅ Скопировано';
-      setTimeout(function() {
-        btn.classList.remove('copied');
-        btn.innerHTML = originalHtml;
-      }, 1000); 
-    }
-
-    document.getElementById('copyEmailBtn').addEventListener('click', function() {
-      copyToClipboard(ADMIN_EMAIL, this);
-    });
-
-    document.getElementById('copyHwidBtn').addEventListener('click', function() {
-      copyToClipboard(hwidText.textContent, this);
-    });
-
-    regBtn.addEventListener('click', async function(e) {
-      e.preventDefault();
-      hwidText.textContent = 'Определение...';
-      regModal.classList.add('open');
-      var id = await getHardwareId();
-      hwidText.textContent = id;
-    });
-
-    function closeRegModal() { regModal.classList.remove('open'); }
-    btnClose.addEventListener('click', closeRegModal);
-    regModal.addEventListener('click', function(e) { if (e.target === regModal) closeRegModal(); });
-
-    function checkLock() {
-      var lockUntil = 0;
-      try { lockUntil = parseInt(localStorage.getItem(LOCK_KEY) || '0', 10); } catch (e) {}
-      var now = Date.now();
-      
-      if (now < lockUntil) {
-        btn.disabled = true; input.disabled = true;
-        var secLeft = Math.ceil((lockUntil - now) / 1000);
-        btn.textContent = 'Подождите ' + secLeft + ' сек.';
-        
-        if (!timerInterval) {
-          timerInterval = setInterval(function() {
-            var currentNow = Date.now();
-            var currentLock = 0;
-            try { currentLock = parseInt(localStorage.getItem(LOCK_KEY) || '0', 10); } catch (e) {}
-            
-            if (currentNow >= currentLock) {
-              clearInterval(timerInterval); timerInterval = null;
-              btn.disabled = false; input.disabled = false;
-              btn.textContent = 'Войти'; err.textContent = '';
-              try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
-            } else {
-              btn.textContent = 'Подождите ' + Math.ceil((currentLock - currentNow) / 1000) + ' сек.';
-            }
-          }, 500);
-        }
-        return true;
-      }
-      return false;
-    }
-    checkLock();
-
-    function sha256(t) {
-      var b = new TextEncoder().encode(t);
-      return crypto.subtle.digest('SHA-256', b).then(function (h) {
-        return Array.prototype.map.call(new Uint8Array(h), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
-      });
-    }
-
-    function buildData(hash) {
-      if (!ALPHABET_URL || !ALPHABET_TOKEN) return null;
-      var url = '';
-      for (var i = 0; i < ALPHABET_URL.length; i++) url += ALPHABET_URL[i][parseInt(hash[i % hash.length], 16)];
-      var token = '';
-      for (var i = 0; i < ALPHABET_TOKEN.length; i++) token += ALPHABET_TOKEN[i][parseInt(hash[i % hash.length], 16)];
-      return { url: url, token: token };
-    }
-
-    function showError(msg) {
-      loader.style.display = 'none';
-      card.style.display = 'block';
-      err.textContent = msg || '';
-      if (!checkLock()) btn.disabled = false;
-      input.value = '';
-      if (!input.disabled) input.focus();
-    }
-
-    function loadApp(hash) {
-      var data = buildData(hash);
-      if (!data || data.url.indexOf('https://') !== 0 || data.token.indexOf('ghp_') !== 0) {
-        showError('❌ Неверный пароль');
-        return;
-      }
-      
-      card.style.display = 'none';
-      loader.style.display = 'block';
-
-      fetch(data.url, {
-        cache: 'no-store',
-        headers: { 'Authorization': 'token ' + data.token, 'Accept': 'application/vnd.github.v3.raw' }
-      })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.text();
-      })
-      .then(function (code) {
-        if (/^\s*<!DOCTYPE/i.test(code) || /^\s*<html/i.test(code)) throw new Error('Вернулся HTML.');
-        var blob = new Blob([code], { type: 'application/javascript' });
-        var blobUrl = URL.createObjectURL(blob);
-        var s = document.createElement('script');
-        s.src = blobUrl;
-        s.onload = function () {
-          URL.revokeObjectURL(blobUrl);
-          loader.style.display = 'none';
-          document.body.style.background = '#fff';
-          document.body.style.display = 'block';
-          document.body.style.padding = '0';
-        };
-        s.onerror = function () {
-          URL.revokeObjectURL(blobUrl);
-          try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY + '_hash'); } catch(e) {}
-          showError('❌ Ошибка выполнения app.js');
-        };
-        document.body.appendChild(s);
-      })
-      .catch(function (e) {
-        try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY + '_hash'); } catch(err) {}
-        showError('❌ Не удалось загрузить: ' + e.message);
-      });
-    }
-
-    function tryUnlock() {
-      if (checkLock()) return;
-      err.textContent = '';
-      if (!input.value) { err.textContent = 'Введите пароль'; return; }
-
-      btn.disabled = true;
-      btn.textContent = 'Проверка...';
-
-      sha256(input.value).then(function (hash) {
-        var data = buildData(hash);
-        
-        if (data && data.url.indexOf('https://') === 0 && data.token.indexOf('ghp_') === 0) {
-          try { sessionStorage.setItem(SESSION_KEY, '1'); sessionStorage.setItem(SESSION_KEY + '_hash', hash); } catch(e) {}
-          loadApp(hash);
-        } else {
-          failCount++;
-          if (failCount >= 3) {
-            try { localStorage.setItem(LOCK_KEY, String(Date.now() + 10000)); } catch(e) {}
-            failCount = 0; input.value = ''; btn.textContent = 'Войти'; checkLock();
-          } else {
-            err.textContent = '❌ Неверный пароль';
-            input.value = ''; input.focus(); btn.disabled = false; btn.textContent = 'Войти';
-          }
-        }
-      }).catch(function () {
-        err.textContent = 'Ошибка проверки пароля'; btn.disabled = false; btn.textContent = 'Войти';
-      });
-    }
-
-    window.addEventListener('message', function(event) {
-      if (event.data && event.data.action === 'logout') {
-        try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY + '_hash'); } catch(e) {}
-        location.reload();
-      }
-    });
-
-    btn.addEventListener('click', tryUnlock);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !btn.disabled) tryUnlock(); });
-    
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === '1') {
-        var savedHash = sessionStorage.getItem(SESSION_KEY + '_hash');
-        if (savedHash) { loadApp(savedHash); return; }
-      }
-    } catch(e) {}
-
-    setTimeout(function () { if (!btn.disabled) input.focus(); }, 100);
-  })();
-} catch (err) {
-  document.body.style.background = '#fff';
-  document.body.innerHTML = '<div style="color:red; padding:20px; font-family:monospace;"><b>Критическая ошибка:</b><br>' + err.message + '</div>';
-}
-</script>
+<!-- ===================== ОСНОВНАЯ ЛОГИКА ===================== -->
+<script src="js/main.js"></script>
 
 </body>
 </html>
