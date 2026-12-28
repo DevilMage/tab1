@@ -30,7 +30,7 @@
   const COL = {
     red: {
       body: 'rgba(225, 34, 28, 0.72)', bodyEdge: 'rgba(115, 10, 8, 0.94)', bodyMid: 'rgba(185, 22, 18, 0.78)',
-      core: '#ffffff', midGlow: '#ff5c52', glow: 'rgba(255, 42, 32, 0.96)', rimLit: 'rgba(255, 185, 175, 0.9)',
+      dieLit: '#ff2e22', core: '#ff8a80', midGlow: '#ff4238', glow: 'rgba(255, 42, 32, 0.96)', rimLit: 'rgba(255, 185, 175, 0.9)',
       skirtOff: 'rgba(165, 22, 18, 0.94)', skirtOn: 'rgba(248, 62, 52, 0.98)',
       diffOffTop: '#c4352f', diffOffMid: '#941c17', diffOffEdge: '#590d0a',
       diffOnCore: '#ff9e94', diffOnMid: '#f44336', diffOnEdge: '#ad1414',
@@ -38,7 +38,7 @@
     },
     green: {
       body: 'rgba(32, 188, 72, 0.70)', bodyEdge: 'rgba(12, 88, 32, 0.94)', bodyMid: 'rgba(22, 148, 54, 0.76)',
-      core: '#ffffff', midGlow: '#5cff85', glow: 'rgba(42, 232, 90, 0.96)', rimLit: 'rgba(185, 255, 202, 0.9)',
+      dieLit: '#1eff56', core: '#8affaa', midGlow: '#3dff6e', glow: 'rgba(42, 232, 90, 0.96)', rimLit: 'rgba(185, 255, 202, 0.9)',
       skirtOff: 'rgba(20, 118, 46, 0.94)', skirtOn: 'rgba(54, 222, 96, 0.98)',
       diffOffTop: '#32a850', diffOffMid: '#1d7534', diffOffEdge: '#0e451d',
       diffOnCore: '#9effb6', diffOnMid: '#2ecc5b', diffOnEdge: '#12752c',
@@ -46,7 +46,7 @@
     },
     blue: {
       body: 'rgba(16, 114, 245, 0.70)', bodyEdge: 'rgba(6, 46, 128, 0.94)', bodyMid: 'rgba(12, 88, 205, 0.76)',
-      core: '#ffffff', midGlow: '#59aaff', glow: 'rgba(28, 134, 255, 0.96)', rimLit: 'rgba(180, 222, 255, 0.92)',
+      dieLit: '#1c86ff', core: '#8cc4ff', midGlow: '#3d9bff', glow: 'rgba(28, 134, 255, 0.96)', rimLit: 'rgba(180, 222, 255, 0.92)',
       skirtOff: 'rgba(14, 68, 160, 0.94)', skirtOn: 'rgba(40, 146, 255, 0.98)',
       diffOffTop: '#2678de', diffOffMid: '#154fa1', diffOffEdge: '#092c63',
       diffOnCore: '#abd2ff', diffOnMid: '#2b88ff', diffOnEdge: '#0d4ca8',
@@ -54,7 +54,7 @@
     },
     yellow: {
       body: 'rgba(245, 190, 10, 0.73)', bodyEdge: 'rgba(138, 96, 0, 0.94)', bodyMid: 'rgba(205, 154, 6, 0.78)',
-      core: '#ffffff', midGlow: '#ffe459', glow: 'rgba(255, 206, 14, 0.96)', rimLit: 'rgba(255, 248, 195, 0.92)',
+      dieLit: '#ffd60a', core: '#fff185', midGlow: '#ffe033', glow: 'rgba(255, 206, 14, 0.96)', rimLit: 'rgba(255, 248, 195, 0.92)',
       skirtOff: 'rgba(165, 118, 4, 0.94)', skirtOn: 'rgba(255, 206, 26, 0.98)',
       diffOffTop: '#deaf22', diffOffMid: '#a87e0a', diffOffEdge: '#6b4d03',
       diffOnCore: '#fff8ad', diffOnMid: '#fdd835', diffOnEdge: '#bd9100',
@@ -62,7 +62,7 @@
     },
     white: {
       body: 'rgba(224, 234, 246, 0.56)', bodyEdge: 'rgba(118, 132, 150, 0.90)', bodyMid: 'rgba(186, 198, 214, 0.64)',
-      core: '#ffffff', midGlow: '#f2f8ff', glow: 'rgba(225, 242, 255, 0.98)', rimLit: 'rgba(255, 255, 255, 0.98)',
+      dieLit: '#ffffff', core: '#ffffff', midGlow: '#f2f8ff', glow: 'rgba(225, 242, 255, 0.98)', rimLit: 'rgba(255, 255, 255, 0.98)',
       skirtOff: 'rgba(168, 178, 192, 0.92)', skirtOn: 'rgba(240, 247, 255, 0.98)',
       diffOffTop: '#e2e8f0', diffOffMid: '#b5c0ce', diffOffEdge: '#7d8998',
       diffOnCore: '#ffffff', diffOnMid: '#f4f9ff', diffOnEdge: '#c2d2e6',
@@ -70,7 +70,7 @@
     },
     orange: {
       body: 'rgba(245, 120, 12, 0.73)', bodyEdge: 'rgba(135, 56, 2, 0.94)', bodyMid: 'rgba(205, 96, 8, 0.78)',
-      core: '#ffffff', midGlow: '#ffa447', glow: 'rgba(255, 134, 18, 0.96)', rimLit: 'rgba(255, 218, 178, 0.92)',
+      dieLit: '#ff8800', core: '#ffc478', midGlow: '#ff9b26', glow: 'rgba(255, 134, 18, 0.96)', rimLit: 'rgba(255, 218, 178, 0.92)',
       skirtOff: 'rgba(162, 74, 8, 0.94)', skirtOn: 'rgba(255, 142, 30, 0.98)',
       diffOffTop: '#e0761e', diffOffMid: '#ab500a', diffOffEdge: '#6b2f03',
       diffOnCore: '#ffd28e', diffOnMid: '#fb8c00', diffOnEdge: '#b54f00',
@@ -136,6 +136,13 @@
     shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = shadowGrad;
     ctx.fillRect(x - half, y0, w, 5.5);
+  }
+
+  function tintAlpha(rgbaStr, alpha) {
+    return rgbaStr.replace(/[\d.]+\)$/, (m) => {
+      const v = parseFloat(m);
+      return (v * alpha).toFixed(3) + ')';
+    });
   }
 
   const W = 40, H = 64;
@@ -223,17 +230,25 @@
       const lit = this._smoothLit;
       const c = COL[this.color] || COL.red;
 
-      // 1. Внешнее свечение (строго круглое halo для всех типов линз)
+      // 1. Внешнее свечение
       if (lit > 0.005) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
 
         const outerR = DOME_R * (lens === 'clear' ? 2.85 + lit * 0.95 : 2.35 + lit * 0.9);
         const halo = ctx.createRadialGradient(DOME_CX, DOME_CY + 1, 1, DOME_CX, DOME_CY + 1, outerR);
-        halo.addColorStop(0, lens === 'clear' ? c.core : c.glow);
-        halo.addColorStop(0.28, c.glow);
-        halo.addColorStop(0.65, c.glow.replace(/[\d.]+\)$/, (0.3 * lit).toFixed(3) + ')'));
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        // Для tinted/clear — насыщенный midGlow без белого ядра; для diffused — как было (core)
+        if (lens === 'diffused') {
+          halo.addColorStop(0, c.core);
+          halo.addColorStop(0.28, c.glow);
+          halo.addColorStop(0.65, tintAlpha(c.glow, 0.3 * lit));
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+        } else {
+          halo.addColorStop(0, c.midGlow);
+          halo.addColorStop(0.28, c.midGlow);
+          halo.addColorStop(0.65, tintAlpha(c.glow, 0.32 * lit));
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+        }
         ctx.globalAlpha = lit;
         ctx.fillStyle = halo;
         ctx.beginPath();
@@ -277,7 +292,7 @@
       ctx.save();
       ctx.clip();
 
-      // 3a. Внутренняя арматура (lead frame с стопорами, чашей и кристаллом)
+      // 3a. Внутренняя арматура
       if (lens === 'diffused') {
         ctx.fillStyle = 'rgba(15, 10, 10, 0.18)';
         ctx.fillRect(-LEG_X - 1.6, -14, 3.3, 19);
@@ -350,13 +365,13 @@
 
         // Полупроводниковый кристалл и золотой контактный волосок
         if (!isBurned) {
-          ctx.fillStyle = lit > 0 ? '#ffffff' : '#2d323a';
+          ctx.fillStyle = lit > 0 ? c.midGlow : '#2d323a';
           ctx.fillRect(0.3, -16.6, 2.3, 1.3);
 
           ctx.fillStyle = '#c89d3c';
           ctx.fillRect(0.2, -15.4, 2.5, 0.4);
 
-          ctx.strokeStyle = lit > 0 ? '#fff3b0' : 'rgba(235, 190, 75, 0.95)';
+          ctx.strokeStyle = lit > 0 ? c.midGlow : 'rgba(235, 190, 75, 0.95)';
           ctx.lineWidth = 0.65;
           ctx.beginPath();
           ctx.moveTo(1.4, -16.4);
@@ -406,9 +421,9 @@
           ctx.globalCompositeOperation = 'screen';
 
           const lensGlow = ctx.createRadialGradient(1.2, -16.0, 0.8, DOME_CX, DOME_CY - 1, DOME_R * 1.28);
-          lensGlow.addColorStop(0, c.core);
-          lensGlow.addColorStop(0.24, c.midGlow);
-          lensGlow.addColorStop(0.75, lens === 'clear' ? c.clearTint : c.glow);
+          lensGlow.addColorStop(0, c.midGlow);
+          lensGlow.addColorStop(0.28, c.midGlow);
+          lensGlow.addColorStop(0.75, lens === 'clear' ? c.clearTint : tintAlpha(c.glow, 0.55));
           lensGlow.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.globalAlpha = lens === 'clear' ? lit : 0.55 + lit * 0.45;
           ctx.fillStyle = lensGlow;
@@ -425,14 +440,13 @@
         }
       }
 
-      // 3d. Оптический контур толщины стенок (без левых бликов)
+      // 3d. Оптический контур толщины стенок
       if (lens !== 'diffused') {
         ctx.strokeStyle = lit > 0 ? (lens === 'clear' ? c.midGlow : c.rimLit) : 'rgba(255, 255, 255, 0.35)';
         ctx.lineWidth = 1.4;
         traceDomePath(ctx, DOME_CX, DOME_CY, DOME_R - 1.3, SKIRT_Y - 0.6);
         ctx.stroke();
 
-        // Легкий контровой рефлекс справа
         ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.fillRect(DOME_R - 2.6, -13, 0.9, 15);
       }
@@ -446,7 +460,7 @@
       ctx.stroke();
       ctx.restore();
 
-      // 4. Нижний фланец (юбка с плоским срезом катода справа)
+      // 4. Нижний фланец
       ctx.save();
       traceFlangePath(ctx, FLANGE_LEFT, FLANGE_RIGHT, SKIRT_Y, SKIRT_H, 2.2);
 
@@ -510,7 +524,7 @@
       ctx.stroke();
       ctx.restore();
 
-      // 5. Индикаторы сверху (дымок при перегорании / ✕ при обратной полярности)
+      // 5. Индикаторы сверху
       if (isBurned) {
         ctx.save();
         ctx.strokeStyle = 'rgba(145, 150, 158, 0.75)';
