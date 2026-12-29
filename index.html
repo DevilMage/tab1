@@ -23,7 +23,6 @@
     <button class="tool-btn" id="btnBattery15"  title="Батарейка «AA» 1.5V"><span class="icon">🔋</span> AA 1.5V</button>
     <button class="tool-btn" id="btnLamp"       title="Лампочка"><span class="icon">💡</span> Лампа</button>
 
-    <!-- ★★★ Светодиод ★★★ -->
     <button class="tool-btn" id="btnLED" title="Светодиод">
       <span class="icon" style="display:inline-flex;align-items:center;">
         <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
@@ -104,7 +103,6 @@
       Мультиметр
     </button>
 
-    <!-- ★★★ Гальванометр ★★★ -->
     <button class="tool-btn" id="btnGalvanometer" title="Гальванометр (стрелочный измеритель)">
       <span class="icon" style="display:inline-flex;align-items:center;">
         <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
@@ -120,7 +118,6 @@
       Гальванометр
     </button>
 
-    <!-- ★★★ IRF540N ★★★ -->
     <button class="tool-btn" id="btnMosfet" title="Полевой транзистор IRF540N">
       <span class="icon" style="display:inline-flex;align-items:center;">
         <svg width="24" height="26" viewBox="0 0 24 26" xmlns="http://www.w3.org/2000/svg">
@@ -141,7 +138,6 @@
       IRF540N
     </button>
 
-    <!-- ★★★ 7-сегментный дисплей ★★★ -->
     <button class="tool-btn" id="btnSevenSegment" title="Семисегментный дисплей">
       <span class="icon" style="display:inline-flex;align-items:center;">
         <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
@@ -179,6 +175,28 @@
         </svg>
       </span>
       74HC595
+    </button>
+
+    <!-- ★★★ CD4511 ★★★ -->
+    <button class="tool-btn" id="btn4511" title="BCD-дешифратор CD4511 (для 7-сегментного дисплея)">
+      <span class="icon" style="display:inline-flex;align-items:center;">
+        <svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="2" width="14" height="18" rx="1.5" fill="#1e1e1e" stroke="#0a0a0a" stroke-width="1"/>
+          <rect x="5.5" y="3.5" width="11" height="3" rx="0.6" fill="rgba(255,255,255,0.1)"/>
+          <text x="11" y="13" font-size="3.2" font-weight="bold" fill="#e8e8e8"
+                text-anchor="middle" font-family="Arial, sans-serif">4511</text>
+          <circle cx="6.5" cy="4.5" r="0.8" fill="#0a0a0a"/>
+          <line x1="2" y1="6"  x2="4" y2="6"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="9"  x2="4" y2="9"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="12" x2="4" y2="12" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="2" y1="15" x2="4" y2="15" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="6"  x2="20" y2="6"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="9"  x2="20" y2="9"  stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="12" x2="20" y2="12" stroke="#c0c0c0" stroke-width="1.2"/>
+          <line x1="18" y1="15" x2="20" y2="15" stroke="#c0c0c0" stroke-width="1.2"/>
+        </svg>
+      </span>
+      CD4511
     </button>
 
     <div class="divider"></div>
@@ -269,9 +287,7 @@
             <span class="file-name" id="sketchFileName">sketch.ino</span>
             <span class="board-info" id="sketchBoardInfo">Плата: Arduino Uno</span>
           </div>
-          <!-- Контейнер Monaco Editor -->
           <div id="sketchEditor"></div>
-          <!-- Скрытый textarea для fallback (без Monaco) -->
           <textarea id="sketchCode" spellcheck="false" style="display:none"></textarea>
         </div>
       </div>
@@ -336,8 +352,10 @@
 <script src="js/sevensegment.js"></script>
 <script src="js/wire.js"></script>
 <script src="js/arduino.js"></script>
-<!-- ★★★ 74HC595 ★★★ -->
 <script src="js/sevenfourhc595.js"></script>
+
+<!-- ★★★ CD4511 ★★★ -->
+<script src="js/cd4511.js"></script>
 
 <!-- ===================== СВЯЗЬ ПИНОВ С КОМПОНЕНТАМИ ===================== -->
 <script src="js/arduino-board.js"></script>
