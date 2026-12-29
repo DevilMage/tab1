@@ -5,11 +5,9 @@
      снизу  (4):  e, f, g, dp
      справа (1):  com
 
-   Порядок сегментов a → b → c → d → e → f → g → dp идёт сверху вниз,
-   слева направо.
-
-   ★ Координаты пинов в PINS включают BODY_SHIFT_X, поэтому узлы
-     контактов на схеме точно совпадают с визуальными концами ножек.
+   Параметр showPinLabels:
+     true  — подписи выводов отображаются (по умолчанию)
+     false — подписи выводов скрыты
 
    Регистрируется в window.SchematicComponents под ключом 'sevensegment'.
 */
@@ -45,11 +43,9 @@
 
   const PIN_STEP_X = 10.5;
 
-  // Y-координата концов выводов (в локальных координатах компонента)
   const TOP_PIN_Y    = -H / 2 - PIN_LEN;
   const BOTTOM_PIN_Y =  H / 2 + PIN_LEN;
 
-  // X-координаты выводов БЕЗ учёта BODY_SHIFT_X
   const TOP_PIN_XS = (function () {
     const arr = [];
     const total = (TOP_PIN_IDS.length - 1) * PIN_STEP_X;
@@ -73,7 +69,6 @@
   const COM_X_BASE = W / 2 + PIN_LEN + 4;
   const COM_Y      = 0;
 
-  // ★ Итоговые координаты пинов — со сдвигом корпуса.
   const PINS = (function () {
     const arr = [];
 
@@ -251,12 +246,16 @@
       type: 'sevensegment',
       label: '7SEG',
       commonType: 'cathode',
-      segments: { a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0, dp: 0 }
+      // ★ null — чтобы объект segments не был общим для всех экземпляров.
+      segments: null,
+      // ★ true — подписи выводов отображаются; false — скрыты
+      showPinLabels: true
     },
 
     pins: PINS,
 
     draw(ctx) {
+      // ★ Защита: если segments ещё не создан — берём нулевой
       const segs = this.segments || { a:0,b:0,c:0,d:0,e:0,f:0,g:0,dp:0 };
 
       const halfW = W / 2;
@@ -341,36 +340,38 @@
       ctx.stroke();
       ctx.restore();
 
-      // ---- ПОДПИСИ ----
-      ctx.save();
-      ctx.fillStyle = COL.pinLabel;
-      ctx.font = 'bold 8px system-ui, sans-serif';
-      ctx.textAlign = 'center';
+      // ---- ПОДПИСИ ВЫВОДОВ ----
+      // ★ Показываются только если showPinLabels !== false
+      const showLabels = this.showPinLabels !== false;
 
-      // Верхние подписи
-      ctx.textBaseline = 'bottom';
-      for (let i = 0; i < TOP_PIN_IDS.length; i++) {
-        const x = TOP_PIN_XS[i] + BODY_SHIFT_X;
-        ctx.fillText(TOP_PIN_IDS[i], x, -H / 2 - PIN_LEN - 3);
+      if (showLabels) {
+        ctx.save();
+        ctx.fillStyle = COL.pinLabel;
+        ctx.font = 'bold 8px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+
+        // Верхние подписи
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < TOP_PIN_IDS.length; i++) {
+          const x = TOP_PIN_XS[i] + BODY_SHIFT_X;
+          ctx.fillText(TOP_PIN_IDS[i], x, -H / 2 - PIN_LEN - 3);
+        }
+
+        // Нижние подписи
+        ctx.textBaseline = 'top';
+        for (let i = 0; i < BOTTOM_PIN_IDS.length; i++) {
+          const x = BOTTOM_PIN_XS[i] + BODY_SHIFT_X;
+          ctx.fillText(BOTTOM_PIN_IDS[i], x, H / 2 + PIN_LEN + 3);
+        }
+
+        ctx.textBaseline = 'middle';
+        ctx.fillText('com', COM_X_BASE + BODY_SHIFT_X + 10, COM_Y);
+
+        ctx.restore();
       }
 
-      // Нижние подписи
-      ctx.textBaseline = 'top';
-      for (let i = 0; i < BOTTOM_PIN_IDS.length; i++) {
-        const x = BOTTOM_PIN_XS[i] + BODY_SHIFT_X;
-        ctx.fillText(BOTTOM_PIN_IDS[i], x, H / 2 + PIN_LEN + 3);
-      }
-
-      ctx.textBaseline = 'middle';
-      ctx.fillText('com', COM_X_BASE + BODY_SHIFT_X + 10, COM_Y);
-
-      // Надпись под компонентом
-      ctx.fillStyle = COL.textLabel;
-      ctx.font = 'bold 9px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(this.label || '7SEG', BODY_SHIFT_X, H / 2 + PIN_LEN + 14);
-      ctx.restore();
+      // ★ Надпись под компонентом УБРАНА — блок не рисуется
+      // (раньше здесь был ctx.fillText(this.label || '7SEG', ...))
     },
 
     updateSmoke() {},
