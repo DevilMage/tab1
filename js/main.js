@@ -50,6 +50,7 @@
   const btnMosfet         = document.getElementById('btnMosfet');
   const btnSevenSegment   = document.getElementById('btnSevenSegment');
   const btn595            = document.getElementById('btn595');
+  const btn4511           = document.getElementById('btn4511');
 
   const btnNew    = document.getElementById('btnNew');
   const btnOpen   = document.getElementById('btnOpen');
@@ -216,6 +217,7 @@
                                            k += 'B' + (c.voltage || 9) + ':' + (c.charge !== undefined ? c.charge : 1) + '|';
       else if (c.type === 'galvanometer')  k += 'G' + (c.mode || 'current') + ':' + (c.range || 0.001) + ':' + (c.resistance || 100) + '|';
       else if (c.type === '74hc595')       k += 'SH' + (c._reg || 0) + ':' + (c._latch || 0) + '|';
+      else if (c.type === 'cd4511')        k += 'CD' + (c._latched || 0) + ':' + (c._outVoltages ? c._outVoltages.join(',') : '') + '|';
     }
     let wires = 0;
     for (const c of components) if (c.type === 'wire') wires++;
@@ -715,7 +717,6 @@ void loop() {
     getAudioCtx();
     btnSim.innerHTML = '<span class="icon">⏹</span> Остановить';
     status.textContent = 'Моделирование запущено.';
-    // ★★★ Сброс кэша и запуск рендера — computeLit должен стартовать сразу ★★★
     _circuitCache.value = '';
     render();
     syncToolUI();
@@ -744,6 +745,13 @@ void loop() {
         c._latch = 0;
         c._prevSrclk = 0;
         c._prevRclk = 0;
+      }
+      if (c.type === 'cd4511') {
+        c._bcd = 0;
+        c._latched = 0;
+        c._blank = false;
+        c._lampTest = false;
+        c._outVoltages = [0,0,0,0,0,0,0,0];
       }
     }
     if (window.ArduinoRuntime && window.ArduinoRuntime.running) window.ArduinoRuntime.stop();
@@ -804,6 +812,8 @@ void loop() {
         } else if (k === 'points') {
           copy[k] = c[k].map(p => ({ x: p.x, y: p.y }));
         } else if (k.startsWith('_')) continue;
+        // ★ segments не копируем — при вставке создадим новый объект
+        else if (k === 'segments') continue;
         else copy[k] = c[k];
       }
       return copy;
@@ -881,6 +891,7 @@ void loop() {
         else if (k === 'x') copy[k] = roundPx(src[k] + shiftX);
         else if (k === 'y') copy[k] = roundPx(src[k] + shiftY);
         else if (k.startsWith('_')) continue;
+        else if (k === 'segments') continue;  // ★ не копируем ссылку
         else copy[k] = src[k];
       }
       copy.endA = null; copy.endB = null;
@@ -892,8 +903,9 @@ void loop() {
         copy._smoke = []; copy._smokeSpawnAcc = 0;
       }
       if (copy.type === 'mosfet') { copy._Vg = 0; copy._Vs = 0; }
+      // ★ Всегда новый объект segments для каждого дисплея
       if (copy.type === 'sevensegment') {
-        if (!copy.segments) copy.segments = { a:0,b:0,c:0,d:0,e:0,f:0,g:0,dp:0 };
+        copy.segments = { a:0,b:0,c:0,d:0,e:0,f:0,g:0,dp:0 };
       }
       if (copy.type === 'multimeter') copy.display = '— — —';
       if (copy.type === 'galvanometer') { copy._needle = 0; }
@@ -904,6 +916,13 @@ void loop() {
         copy._prevRclk = 0;
         copy._outVoltages = [0,0,0,0,0,0,0,0];
         copy._qhp = 0;
+      }
+      if (copy.type === 'cd4511') {
+        copy._bcd = 0;
+        copy._latched = 0;
+        copy._blank = false;
+        copy._lampTest = false;
+        copy._outVoltages = [0,0,0,0,0,0,0,0];
       }
       if (copy.type === 'wire') {
         copy.ax = copy.points[0].x; copy.ay = copy.points[0].y;
@@ -1025,6 +1044,7 @@ void loop() {
     if (btnMosfet) btnMosfet.classList.toggle('active', activeTool === 'mosfet' && !simulateMode);
     if (btnSevenSegment) btnSevenSegment.classList.toggle('active', activeTool === 'sevensegment' && !simulateMode);
     if (btn595) btn595.classList.toggle('active', activeTool === '74hc595' && !simulateMode);
+    if (btn4511) btn4511.classList.toggle('active', activeTool === 'cd4511' && !simulateMode);
     btnSim.classList.toggle('active',           simulateMode);
 
     if (simulateMode) { workspace.style.cursor = 'default'; return; }
@@ -1047,7 +1067,8 @@ void loop() {
     if (type === 'wire') base.points = [{ x: base.x, y: base.y }, { x: base.x, y: base.y }];
     if (type === 'mosfet') { if (base._Vg === undefined) base._Vg = 0; if (base._Vs === undefined) base._Vs = 0; }
     if (type === 'sevensegment') {
-      if (!base.segments) base.segments = { a:0,b:0,c:0,d:0,e:0,f:0,g:0,dp:0 };
+      // ★ Всегда новый объект segments
+      base.segments = { a:0,b:0,c:0,d:0,e:0,f:0,g:0,dp:0 };
     }
     if (type === 'galvanometer') {
       base._needle = 0;
@@ -1059,6 +1080,13 @@ void loop() {
       base._prevRclk = 0;
       base._outVoltages = [0,0,0,0,0,0,0,0];
       base._qhp = 0;
+    }
+    if (type === 'cd4511') {
+      base._bcd = 0;
+      base._latched = 0;
+      base._blank = false;
+      base._lampTest = false;
+      base._outVoltages = [0,0,0,0,0,0,0,0];
     }
     return base;
   }
@@ -1787,6 +1815,7 @@ void loop() {
   if (btnMosfet) btnMosfet.addEventListener('click', () => setTool('mosfet'));
   if (btnSevenSegment) btnSevenSegment.addEventListener('click', () => setTool('sevensegment'));
   if (btn595) btn595.addEventListener('click', () => setTool('74hc595'));
+  if (btn4511) btn4511.addEventListener('click', () => setTool('cd4511'));
   if (btnOrtho) btnOrtho.addEventListener('click', () => toggleOrthoWires());
   if (btnSnap)  btnSnap.addEventListener('click',  () => toggleSnapNodes());
 
