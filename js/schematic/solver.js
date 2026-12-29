@@ -8,6 +8,7 @@
      hasConductivePath(A, start, end, n)  — есть ли путь
 
    ★ 74HC595: выходы QA..QH, QH' → источники 0/5 В.
+   ★ CD4511: выходы a..g → источники 0/5 В.
 
    Регистрируется в window.SchematicApp.solver.
 */
@@ -18,9 +19,6 @@
 
   const Netlist = window.SchematicApp.netlist;
 
-  // ---------------------------------------------------------------------------
-  //  Гаусс с частичным выбором ведущего элемента
-  // ---------------------------------------------------------------------------
   function gauss(A, rhs, n) {
     const M = A.map(row => Float64Array.from(row));
     const v = Float64Array.from(rhs);
@@ -73,8 +71,18 @@
   }
 
   // ---------------------------------------------------------------------------
-  //  Один проход MNA
+  //  Сбор подключённых пинов компонента (ОДИН проход по проводам)
   // ---------------------------------------------------------------------------
+  function collectConnectedPins(components, comp) {
+    const set = new Set();
+    for (const w of components) {
+      if (w.type !== 'wire') continue;
+      if (w.endA && w.endA.comp === comp) set.add(w.endA.pinId);
+      if (w.endB && w.endB.comp === comp) set.add(w.endB.pinId);
+    }
+    return set;
+  }
+
   function solveCircuitOnce(ctx) {
     const { components, getSpec, Geo, Const, ArduinoPinVoltages } = ctx;
     const Netlist = window.SchematicApp.netlist;
@@ -89,7 +97,6 @@
       const spec = getSpec(arduinoComp);
       const pinList = spec && spec.pins ? spec.pins : [];
 
-      // Фиксированные источники (5V, 3.3V, GND, IOREF, AREF, Reset)
       for (const pinId in ArduinoPinVoltages) {
         if (!pinList.find(p => p.id === pinId)) continue;
         activeSources.push({
@@ -100,7 +107,6 @@
         });
       }
 
-      // Активные выходы пинов (OUTPUT, PWM)
       if (arduinoComp.pinStates) {
         for (const pinId in arduinoComp.pinStates) {
           const st = arduinoComp.pinStates[pinId];
@@ -128,14 +134,28 @@
       if (c.type !== '74hc595') continue;
       const spec = getSpec(c);
       if (!spec || typeof spec.getOutputVoltage !== 'function') continue;
+
+      const connectedPins = collectConnectedPins(components, c);
       const outPins = ['qa','qb','qc','qd','qe','qf','qg','qh','qhp'];
       for (const pid of outPins) {
-        const connected = components.some(w =>
-          w.type === 'wire' &&
-          ((w.endA && w.endA.comp === c && w.endA.pinId === pid) ||
-           (w.endB && w.endB.comp === c && w.endB.pinId === pid))
-        );
-        if (!connected) continue;
+        if (!connectedPins.has(pid)) continue;
+        const V = spec.getOutputVoltage.call(c, pid);
+        activeSources.push({
+          comp: c, pinId: pid, voltage: V, rint: 0.1
+        });
+      }
+    }
+
+    // ★★★ CD4511: выходы a..g → источники 0/5 В ★★★
+    for (const c of components) {
+      if (c.type !== 'cd4511') continue;
+      const spec = getSpec(c);
+      if (!spec || typeof spec.getOutputVoltage !== 'function') continue;
+
+      const connectedPins = collectConnectedPins(components, c);
+      const outPins = ['a','b','c','d','e','f','g'];
+      for (const pid of outPins) {
+        if (!connectedPins.has(pid)) continue;
         const V = spec.getOutputVoltage.call(c, pid);
         activeSources.push({
           comp: c, pinId: pid, voltage: V, rint: 0.1
@@ -242,7 +262,6 @@
       }
     }
 
-    // Опорный узел (земля)
     let groundNode = null;
     if (batteries.length > 0) groundNode = getNodeId(batteries[0], 'neg');
     if (groundNode === null && arduinoComp) {
@@ -268,9 +287,6 @@
     return { sol, getNodeId };
   }
 
-  // ---------------------------------------------------------------------------
-  //  Итерации с MOSFET
-  // ---------------------------------------------------------------------------
   function solveCircuit(ctx) {
     const { components } = ctx;
     let result = null;
@@ -300,9 +316,6 @@
     return result;
   }
 
-  // ---------------------------------------------------------------------------
-  //  Измерение сопротивления мультиметром
-  // ---------------------------------------------------------------------------
   function measureResistance(ctx, mm) {
     const { components, getSpec, Geo, Const } = ctx;
     const Netlist = window.SchematicApp.netlist;

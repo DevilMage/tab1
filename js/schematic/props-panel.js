@@ -2,12 +2,12 @@
    Все функции принимают ctx первым аргументом — никаких глобалов.
 
    Публичный API:
-     init(ctx)
-     open(ctx, comp)
-     close(ctx)
-     refresh(ctx)
-     isOpen(ctx)
-     getCurrent()
+     init(ctx)             — повесить глобальные обработчики (закрытие, drag)
+     open(ctx, comp)       — открыть для компонента
+     close(ctx)            — закрыть
+     refresh(ctx)          — перерисовать содержимое
+     isOpen(ctx)           — открыта ли
+     getCurrent()          — текущий компонент или null
 
    ctx = {
      panel, header, title, body, close, overlay,
@@ -26,6 +26,9 @@
   let currentComponent = null;
   let panelDragging = null;
 
+  // =========================================================================
+  //  Открытие / закрытие
+  // =========================================================================
   function open(ctx, comp) {
     currentComponent = comp;
     ctx.overlay.classList.add('show');
@@ -59,7 +62,6 @@
       case 'resistor':      renderResistor(ctx, comp);        break;
       case 'potentiometer': renderPotentiometer(ctx, comp);   break;
       case 'multimeter':    renderMultimeter(ctx, comp);      break;
-      case 'galvanometer':  renderGalvanometer(ctx, comp);    break;
       case 'switch':        renderSwitch(ctx, comp);          break;
       case 'led':           renderLED(ctx, comp);             break;
       case 'mosfet':        renderMosfet(ctx, comp);          break;
@@ -73,6 +75,9 @@
     }
   }
 
+  // =========================================================================
+  //  Хелперы
+  // =========================================================================
   function appendRotateButtons(ctx, comp) {
     const wrap = document.createElement('div');
     wrap.className = 'props-row';
@@ -133,51 +138,11 @@
   // =========================================================================
   //  Рендеры компонентов
   // =========================================================================
-
-  function renderGalvanometer(ctx, comp) {
-    ctx.title.textContent = '📊 Гальванометр';
-    ctx.body.innerHTML = '';
-
-    const modeRow = document.createElement('div');
-    modeRow.className = 'props-row';
-    const modeLabel = document.createElement('label');
-    modeLabel.textContent = 'Режим';
-    const modeSelect = document.createElement('select');
-    modeSelect.innerHTML =
-      '<option value="current">Ток (гальванометр)</option>' +
-      '<option value="voltage">Напряжение (милливольтметр)</option>';
-    modeSelect.value = comp.mode || 'current';
-    modeSelect.addEventListener('change', () => {
-      ctx.pushHistory();
-      comp.mode = modeSelect.value;
-      ctx.invalidateCache();
-      refresh(ctx);
-      ctx.render();
-    });
-    modeRow.appendChild(modeLabel); modeRow.appendChild(modeSelect);
-    ctx.body.appendChild(modeRow);
-
-    appendNumberInput(ctx, comp, 'range',      'Предел измерения (А или В)', 0.00001, 100, 0.0001, 0.001, true);
-    appendNumberInput(ctx, comp, 'resistance', 'Внутр. сопротивление (Ом)',  0.01, 1e6, 1, 100, true);
-
-    const info = document.createElement('div');
-    info.className = 'props-hint';
-    info.style.fontStyle = 'normal';
-    const needle = comp._needle || 0;
-    const pct = (needle * 100).toFixed(1);
-    info.innerHTML =
-      `Отклонение стрелки: <b>${pct}%</b><br>` +
-      `Режим: <b>${comp.mode === 'voltage' ? 'милливольтметр' : 'гальванометр'}</b><br>` +
-      `<span style="opacity:0.7">Показание обновляется решателем при моделировании</span>`;
-    ctx.body.appendChild(info);
-
-    appendRotateButtons(ctx, comp);
-  }
-
   function renderSevenSegment(ctx, comp) {
     ctx.title.textContent = '🔢 7-сегментный дисплей';
     ctx.body.innerHTML = '';
 
+    // ---- Тип общего вывода ----
     const typeRow = document.createElement('div');
     typeRow.className = 'props-row';
     const typeLabel = document.createElement('label');
@@ -193,8 +158,42 @@
       ctx.invalidateCache();
       ctx.render();
     });
-    typeRow.appendChild(typeLabel); typeRow.appendChild(typeSelect);
+    typeRow.appendChild(typeLabel);
+    typeRow.appendChild(typeSelect);
     ctx.body.appendChild(typeRow);
+
+    // ★ Чекбокс «Показывать подписи выводов» — строго после текста
+    const labelsRow = document.createElement('div');
+    labelsRow.style.display = 'inline-flex';
+    labelsRow.style.alignItems = 'center';
+    labelsRow.style.gap = '6px';
+    labelsRow.style.width = 'auto';
+    labelsRow.style.margin = '6px 0';
+
+    const labelsLabel = document.createElement('label');
+    labelsLabel.textContent = 'Показывать подписи выводов';
+    labelsLabel.style.margin = '0';
+    labelsLabel.style.cursor = 'pointer';
+
+    const labelsCheck = document.createElement('input');
+    labelsCheck.type = 'checkbox';
+    labelsCheck.checked = comp.showPinLabels !== false;
+    labelsCheck.style.margin = '0';
+    labelsCheck.style.cursor = 'pointer';
+
+    labelsCheck.addEventListener('change', () => {
+      ctx.pushHistory();
+      comp.showPinLabels = !!labelsCheck.checked;
+      ctx.render();
+    });
+
+    labelsLabel.addEventListener('click', (e) => {
+      if (e.target !== labelsCheck) labelsCheck.click();
+    });
+
+    labelsRow.appendChild(labelsLabel);
+    labelsRow.appendChild(labelsCheck);
+    ctx.body.appendChild(labelsRow);
 
     const hint = document.createElement('div');
     hint.className = 'props-hint';
@@ -639,94 +638,9 @@
     ctx.body.appendChild(btn);
   }
 
-  function renderLED(ctx, comp) {
+  function renderLED(ctx) {
     ctx.title.textContent = '💡 Светодиод';
-    ctx.body.innerHTML = '';
-
-    if (comp.burned) {
-      const warn = document.createElement('div');
-      warn.className = 'props-hint';
-      warn.style.color = '#e74c3c';
-      warn.style.fontStyle = 'normal';
-      warn.style.fontWeight = '700';
-      warn.textContent = '💥 Светодиод перегорел';
-      ctx.body.appendChild(warn);
-    }
-
-    // Тип корпуса (линзы)
-    const lensRow = document.createElement('div');
-    lensRow.className = 'props-row';
-    const lensLbl = document.createElement('label');
-    lensLbl.textContent = 'Тип корпуса';
-    const lensSel = document.createElement('select');
-    lensSel.innerHTML =
-      '<option value="tinted">Полупрозрачный цветной (Tinted)</option>' +
-      '<option value="diffused">Матовый рассеивающий (Diffused)</option>' +
-      '<option value="clear">Бесцветный сверхъяркий (Water-Clear)</option>';
-    const ledDef = window.SchematicComponents && window.SchematicComponents.led;
-    lensSel.value = (ledDef && ledDef.getLens) ? ledDef.getLens(comp) : (comp.lens || 'tinted');
-    lensSel.addEventListener('change', () => {
-      ctx.pushHistory();
-      if (ledDef && ledDef.setLens) {
-        ledDef.setLens(comp, lensSel.value);
-      } else {
-        comp.lens = lensSel.value;
-      }
-      ctx.render();
-    });
-    lensRow.appendChild(lensLbl); lensRow.appendChild(lensSel);
-    ctx.body.appendChild(lensRow);
-
-    // Цвет
-    const row = document.createElement('div');
-    row.className = 'props-row';
-    const lbl = document.createElement('label');
-    lbl.textContent = 'Цвет';
-    const sel = document.createElement('select');
-    sel.innerHTML =
-      '<option value="red">Красный</option>' +
-      '<option value="green">Зелёный</option>' +
-      '<option value="blue">Синий</option>' +
-      '<option value="yellow">Жёлтый</option>' +
-      '<option value="white">Белый</option>' +
-      '<option value="orange">Оранжевый</option>';
-    sel.value = comp.color || 'red';
-    sel.addEventListener('change', () => {
-      ctx.pushHistory();
-      comp.color = sel.value;
-      ctx.render();
-    });
-    row.appendChild(lbl); row.appendChild(sel);
-    ctx.body.appendChild(row);
-
-    appendNumberInput(ctx, comp, 'forwardResistance',
-      'Прямое сопротивление (Ом)', 1, 10000, 1, 50, true);
-
-    const info = document.createElement('div');
-    info.className = 'props-hint';
-    info.style.fontStyle = 'normal';
-    info.innerHTML =
-      `Состояние: <b>${comp.burned ? '💥 перегорел' : (comp.lit ? '💡 горит' : (comp.reverse ? '⛔ обратное' : '○ погашен'))}</b><br>` +
-      `Яркость: <b>${Math.round((comp.brightness || 0) * 100)}%</b>`;
-    ctx.body.appendChild(info);
-
-    appendRotateButtons(ctx, comp);
-
-    if (comp.burned) {
-      const replaceBtn = document.createElement('button');
-      replaceBtn.className = 'props-action-btn replace';
-      replaceBtn.textContent = '🔧 Заменить светодиод';
-      replaceBtn.addEventListener('click', () => {
-        ctx.pushHistory();
-        comp.burned = false;
-        comp.lit = false;
-        comp.brightness = 0;
-        ctx.invalidateCache();
-        refresh(ctx);
-        ctx.render();
-      });
-      ctx.body.appendChild(replaceBtn);
-    }
+    ctx.body.innerHTML = '<div class="props-hint">Горит при прямом включении.</div>';
   }
 
   function renderArduino(ctx) {

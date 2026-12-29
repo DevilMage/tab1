@@ -135,14 +135,27 @@
     const spec = ctx.getSpec(c);
     if (!spec) return;
     const g = ctx.ctx;
+
+    // ★ try/catch вокруг draw — ошибка одного компонента
+    //   не должна ломать весь кадр и сыпаться 60 раз в секунду
     if (ctx.isWire(c)) {
-      g.save(); spec.draw.call(c, g); g.restore();
+      g.save();
+      try {
+        spec.draw.call(c, g);
+      } catch (e) {
+        console.error('[render] draw error for', c.type, e);
+      }
+      g.restore();
     } else {
       g.save();
       g.translate(c.x, c.y);
       const rot = ctx.getRotation(c);
       if (rot) g.rotate(rot * Math.PI / 180);
-      spec.draw.call(c, g);
+      try {
+        spec.draw.call(c, g);
+      } catch (e) {
+        console.error('[render] draw error for', c.type, e);
+      }
       g.restore();
     }
   }
@@ -196,7 +209,11 @@
     g.save();
     g.globalAlpha = 0.45;
     g.translate(ctx.mouse.x, ctx.mouse.y);
-    spec.draw.call(spec, g);
+    try {
+      spec.draw.call(spec, g);
+    } catch (e) {
+      console.error('[render] tool preview draw error for', ctx.activeTool, e);
+    }
     g.restore();
   }
 
@@ -260,6 +277,7 @@
 
     g.save();
     g.globalAlpha = 0.45;
+
     for (const src of ctx.clipboard) {
       if (src.type === 'wire') continue;
       const spec = ctx.registry[src.type];
@@ -268,9 +286,14 @@
       g.translate(src.x + shiftX, src.y + shiftY);
       const rot = ctx.getRotation(src);
       if (rot) g.rotate(rot * Math.PI / 180);
-      spec.draw.call(src, g);
+      try {
+        spec.draw.call(src, g);
+      } catch (e) {
+        console.error('[render] paste preview draw error for', src.type, e);
+      }
       g.restore();
     }
+
     for (const src of ctx.clipboard) {
       if (src.type !== 'wire') continue;
       if (!src.points || src.points.length < 2) continue;
@@ -287,6 +310,7 @@
       g.stroke();
       g.restore();
     }
+
     g.restore();
 
     g.fillStyle = 'rgba(0, 160, 60, 0.9)';

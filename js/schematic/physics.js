@@ -1,10 +1,20 @@
 /* Физика компонентов: свечение лампы/LED, обновление 7-сегментного
    дисплея, детекторы перегорания, мультиметр, гальванометр,
-   обновление pinStates Arduino, логика 74HC595.
+   обновление pinStates Arduino, логика 74HC595 и CD4511.
 
-   ★ Два прохода решателя для 74HC595.
-   ★ Для схем с 74HC595 кэш НЕ блокирует пересчёт — иначе updateLogic
-     не вызывается и _reg/_latch навсегда остаются 0.
+   ★ Два прохода решателя:
+     1-й — узнать напряжения на входах 74HC595/CD4511 и обновить логику;
+     2-й — с новыми выходными напряжениями → корректный расчёт схемы.
+
+   ★ Для схем с 74HC595 или CD4511 кэш НЕ блокирует пересчёт.
+
+   Публичный API:
+     computeLit(ctx)              — обновить физику всех компонентов
+     clearAllSevenSegments(ctx)   — погасить все 7-сегментные дисплеи
+     updateSevenSegmentsFromSolution(ctx, sol, getNodeId)
+     updateShiftRegisters(ctx, sol, getNodeId)
+     updateDecoders(ctx, sol, getNodeId)
+     resetAllPhysics(ctx)
 
    Регистрируется в window.SchematicApp.physics.
 */
@@ -100,6 +110,20 @@
   }
 
   // ---------------------------------------------------------------------------
+  //  Логика CD4511 (BCD-дешифратор)
+  // ---------------------------------------------------------------------------
+  function updateDecoders(ctx, sol, getNodeId) {
+    const { components, getSpec } = ctx;
+    for (const c of components) {
+      if (c.type !== 'cd4511') continue;
+      const spec = getSpec(c);
+      if (spec && typeof spec.updateLogic === 'function') {
+        spec.updateLogic.call(c, sol, getNodeId);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   //  Сброс физики
   // ---------------------------------------------------------------------------
   function resetAllPhysics(ctx) {
@@ -128,6 +152,13 @@
         c._prevSrclk = 0;
         c._prevRclk = 0;
       }
+      if (c.type === 'cd4511') {
+        c._bcd = 0;
+        c._latched = 0;
+        c._blank = false;
+        c._lampTest = false;
+        c._outVoltages = [0,0,0,0,0,0,0,0];
+      }
       if (c.type === 'mosfet') {
         c._Vg = 0; c._Vs = 0; c.Vgs = 0; c.Vds = 0;
         c.Rds = 1e9; c.Ids = 0; c.dissipatedPower = 0;
@@ -148,16 +179,18 @@
       return;
     }
 
-    // ★★★ Есть ли в схеме 74HC595? Если да — пропускаем кэш ★★★
+    // ★ Есть ли 74HC595 / CD4511? Если да — пропускаем кэш
     let has595 = false;
+    let has4511 = false;
     for (const c of components) {
-      if (c.type === '74hc595') { has595 = true; break; }
+      if (c.type === '74hc595') has595 = true;
+      if (c.type === 'cd4511')  has4511 = true;
     }
 
-    // ---- Кэш по «ключу схемы» (только если нет 595) ----
+    // ---- Кэш по «ключу схемы» (только если нет 595/4511) ----
     const now = performance.now();
     const circuitKey = ctx.getCircuitKey();
-    if (!has595 &&
+    if (!has595 && !has4511 &&
         circuitKey === ctx.lastCircuitKey.value &&
         now - ctx.lastCircuitKey.time < Const.CIRCUIT_MIN_INTERVAL) {
       return;
@@ -182,17 +215,23 @@
     }
 
     // ============================================================
-    //  ★ ДВА ПРОХОДА РЕШАТЕЛЯ ДЛЯ 74HC595
+    //  ★ ДВА ПРОХОДА РЕШАТЕЛЯ ДЛЯ 74HC595 / CD4511
     // ============================================================
 
+    // 1-й проход
     let result = Solver.solveCircuit(ctx);
 
     if (result) {
       try {
         updateShiftRegisters(ctx, result.sol, result.getNodeId);
-      } catch (e) { /* ignore */ }
+        updateDecoders(ctx, result.sol, result.getNodeId);
+      } catch (e) {
+        // ★ Было: /* ignore */
+        console.error('[physics] updateShiftRegisters/updateDecoders error:', e);
+      }
     }
 
+    // 2-й проход
     result = Solver.solveCircuit(ctx);
 
     if (!result) {
@@ -208,8 +247,14 @@
 
     const { sol, getNodeId } = result;
 
-    try { updateSevenSegmentsFromSolution(ctx, sol, getNodeId); } catch (e) { /* ignore */ }
+    try {
+      updateSevenSegmentsFromSolution(ctx, sol, getNodeId);
+    } catch (e) {
+      // ★ Было: /* ignore */
+      console.error('[physics] updateSevenSegmentsFromSolution error:', e);
+    }
 
+    // ---- Напряжения на пинах Arduino ----
     const arduinoNow = components.find(c => c.type === 'arduino');
     if (arduinoNow && arduinoNow.pinStates) {
       for (const pinId in arduinoNow.pinStates) {
@@ -227,6 +272,7 @@
       }
     }
 
+    // ---- MOSFET ----
     for (const m of components) {
       if (m.type !== 'mosfet') continue;
       const nG = getNodeId(m, 'g');
@@ -261,6 +307,7 @@
       }
     }
 
+    // ---- Лампы ----
     for (const lamp of components) {
       if (lamp.type !== 'lamp') continue;
       if (lamp.burned) continue;
@@ -278,6 +325,7 @@
       lamp.lit = b >= 0.2;
     }
 
+    // ---- Светодиоды ----
     for (const led of components) {
       if (led.type !== 'led') continue;
       const nA = getNodeId(led, 'anode');
@@ -300,6 +348,7 @@
       }
     }
 
+    // ---- Резисторы ----
     for (const res of components) {
       if (res.type !== 'resistor') continue;
       if (res.burned) continue;
@@ -316,6 +365,7 @@
       }
     }
 
+    // ---- Потенциометры ----
     for (const pot of components) {
       if (pot.type !== 'potentiometer') continue;
       if (pot.burned) continue;
@@ -338,6 +388,7 @@
       if (pot.dissipatedPower > Pmax) { pot.burned = true; Snd.playBurnSound(); }
     }
 
+    // ---- Мультиметры ----
     for (const mm of components) {
       if (mm.type !== 'multimeter') continue;
       if (mm.mode === 'resistance') {
@@ -356,6 +407,7 @@
       }
     }
 
+    // ---- Гальванометры ----
     for (const g of components) {
       if (g.type !== 'galvanometer') continue;
       const spec = getSpec(g);
@@ -378,6 +430,7 @@
       if (typeof spec.setNeedle === 'function') spec.setNeedle(frac);
     }
 
+    // ---- Обновление панели свойств ----
     if (typeof ctx.onRenderPropsRefresh === 'function') {
       ctx.onRenderPropsRefresh();
     }
@@ -388,6 +441,7 @@
     clearAllSevenSegments,
     updateSevenSegmentsFromSolution,
     updateShiftRegisters,
+    updateDecoders,
     resetAllPhysics
   };
 })();
